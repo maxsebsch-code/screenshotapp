@@ -89,7 +89,7 @@ struct ContentView: View {
                 HStack {
                     Image(systemName: "camera.aperture")
                         .font(.title2)
-                        .foregroundStyle(.accent)
+                        .foregroundStyle(Color.accentColor)
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Screenshot")
                             .font(.headline)
@@ -356,7 +356,7 @@ struct DropZone: View {
 
                     Image(systemName: isHovering ? "photo.badge.checkmark" : "photo.badge.plus")
                         .font(.system(size: 32))
-                        .foregroundStyle(isHovering ? .accent : .secondary)
+                        .foregroundStyle(isHovering ? Color.accentColor : Color.secondary)
                         .animation(.spring(response: 0.3), value: isHovering)
                 }
 
