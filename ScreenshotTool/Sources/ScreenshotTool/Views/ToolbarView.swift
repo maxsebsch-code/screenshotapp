@@ -1,95 +1,128 @@
 import SwiftUI
 
-// MARK: - Annotation Toolbar
+// MARK: - Annotation Toolbar (vertical right-panel layout)
+
+private let flinkPink   = Color(hex: "#E5007D")
+private let flinkNavy   = Color(hex: "#1A1A6C")
+private let flinkBg     = Color(hex: "#F2F2F2")
+private let flinkBorder = Color(hex: "#E8E8E8")
 
 struct AnnotationToolbar: View {
     @ObservedObject var state: CanvasState
 
     private let annotationColors: [Color] = [
-        Color(hex: "#FF3B30"), // Red
-        Color(hex: "#FF9500"), // Orange
-        Color(hex: "#FFCC00"), // Yellow
-        Color(hex: "#34C759"), // Green
-        Color(hex: "#007AFF"), // Blue
-        Color(hex: "#AF52DE"), // Purple
+        Color(hex: "#E5007D"), // Flink Pink
+        Color(hex: "#C0006A"), // Flink Pink Dark
+        Color(hex: "#1A1A6C"), // Flink Navy
+        Color(hex: "#2D2D8F"), // Flink Navy Light
+        Color(hex: "#FFD000"), // Flink Yellow
+        Color(hex: "#2ECC71"), // Success Green
         Color(hex: "#FFFFFF"), // White
-        Color(hex: "#1C1C1E"), // Black
+        Color(hex: "#1A1A1A"), // Black
     ]
 
     var body: some View {
-        HStack(spacing: 0) {
-            // Tool buttons
-            HStack(spacing: 2) {
-                ForEach(AnnotationTool.allCases) { tool in
-                    ToolButton(
-                        icon: tool.rawValue,
-                        label: tool.label,
-                        isActive: state.activeTool == tool
-                    ) {
-                        state.activeTool = tool
-                        state.selectedAnnotationID = nil
+        VStack(alignment: .leading, spacing: 0) {
+            // ── Tools ─────────────────────────────────────
+            PanelSection(title: "Tools") {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 44), spacing: 4)],
+                    spacing: 4
+                ) {
+                    ForEach(AnnotationTool.allCases) { tool in
+                        ToolButton(
+                            icon: tool.rawValue,
+                            label: tool.label,
+                            isActive: state.activeTool == tool
+                        ) {
+                            state.activeTool = tool
+                            state.selectedAnnotationID = nil
+                        }
                     }
                 }
             }
-            .padding(4)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
 
-            Spacer().frame(width: 12)
+            panelDivider
 
-            // Color palette
-            HStack(spacing: 4) {
-                ForEach(annotationColors, id: \.self) { color in
-                    ColorSwatch(color: color, isSelected: color == state.activeColor) {
-                        state.activeColor = color
+            // ── Color ─────────────────────────────────────
+            PanelSection(title: "Color") {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 28), spacing: 8)],
+                    spacing: 8
+                ) {
+                    ForEach(annotationColors, id: \.self) { color in
+                        ColorSwatch(color: color, isSelected: color == state.activeColor) {
+                            state.activeColor = color
+                        }
                     }
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
 
-            Spacer().frame(width: 12)
+            panelDivider
 
-            // Stroke width
-            HStack(spacing: 8) {
-                Image(systemName: "lineweight")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            // ── Stroke ────────────────────────────────────
+            PanelSection(title: "Stroke") {
+                HStack(spacing: 8) {
+                    Image(systemName: "lineweight")
+                        .font(.caption)
+                        .foregroundStyle(Color(hex: "#888888"))
 
-                Slider(value: $state.strokeWidth, in: 1...12)
-                    .frame(width: 80)
+                    Slider(value: $state.strokeWidth, in: 1...12)
+                        .tint(flinkPink)
 
-                Text(String(format: "%.0f", state.strokeWidth))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 20)
+                    Text(String(format: "%.0fpx", state.strokeWidth))
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(Color(hex: "#888888"))
+                        .frame(width: 30, alignment: .trailing)
+                }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
 
-            Spacer().frame(width: 12)
+            panelDivider
 
-            // Edit actions
-            HStack(spacing: 2) {
-                ToolButton(icon: "arrow.uturn.backward", label: "Undo", isActive: false) {
-                    state.undo()
-                }
-                ToolButton(icon: "arrow.uturn.forward", label: "Redo", isActive: false) {
-                    state.redo()
-                }
-                if state.selectedAnnotationID != nil {
-                    ToolButton(icon: "trash", label: "Delete", isActive: false) {
-                        state.deleteSelected()
+            // ── Edit ──────────────────────────────────────
+            PanelSection(title: "Edit") {
+                HStack(spacing: 4) {
+                    ToolButton(icon: "arrow.uturn.backward", label: "Undo", isActive: false) {
+                        state.undo()
                     }
-                    .foregroundStyle(.red)
+                    ToolButton(icon: "arrow.uturn.forward", label: "Redo", isActive: false) {
+                        state.redo()
+                    }
+                    if state.selectedAnnotationID != nil {
+                        ToolButton(icon: "trash", label: "Delete", isActive: false) {
+                            state.deleteSelected()
+                        }
+                        .foregroundStyle(.red)
+                    }
+                    Spacer()
                 }
             }
-            .padding(4)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+    }
+
+    private var panelDivider: some View {
+        Divider()
+            .padding(.horizontal, 12)
+    }
+}
+
+// MARK: - Panel Section
+
+struct PanelSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title.uppercased())
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(Color(hex: "#1A1A6C"))
+                .tracking(0.8)
+
+            content()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
     }
 }
 
@@ -103,16 +136,18 @@ struct ToolButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 3) {
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: isActive ? .semibold : .regular))
-                    .frame(width: 28, height: 22)
-            }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 5)
-            .background(isActive ? Color.accentColor.opacity(0.15) : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 7))
-            .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: isActive ? .semibold : .regular))
+                .frame(width: 32, height: 28)
+                .background(
+                    isActive ? Color(hex: "#E5007D").opacity(0.12) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 7)
+                )
+                .foregroundStyle(isActive ? Color(hex: "#E5007D") : Color(hex: "#1A1A1A").opacity(0.75))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7)
+                        .stroke(isActive ? Color(hex: "#E5007D").opacity(0.3) : Color.clear, lineWidth: 1)
+                )
         }
         .buttonStyle(.plain)
         .help(label)
@@ -130,12 +165,15 @@ struct ColorSwatch: View {
         Button(action: action) {
             Circle()
                 .fill(color)
-                .frame(width: 20, height: 20)
+                .frame(width: 26, height: 26)
                 .overlay(
                     Circle()
-                        .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.2), lineWidth: isSelected ? 2.5 : 1)
+                        .stroke(
+                            isSelected ? Color(hex: "#E5007D") : Color.primary.opacity(0.18),
+                            lineWidth: isSelected ? 2.5 : 1
+                        )
                 )
-                .shadow(color: color.opacity(0.4), radius: isSelected ? 4 : 1)
+                .shadow(color: color.opacity(0.35), radius: isSelected ? 4 : 1)
                 .scaleEffect(isSelected ? 1.15 : 1.0)
         }
         .buttonStyle(.plain)

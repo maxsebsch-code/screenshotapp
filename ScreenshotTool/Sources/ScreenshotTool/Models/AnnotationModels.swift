@@ -3,29 +3,25 @@ import SwiftUI
 // MARK: - Annotation Tool Types
 
 enum AnnotationTool: String, CaseIterable, Identifiable {
-    case select = "cursor.arrow"
-    case arrow = "arrow.up.right"
+    case select    = "cursor.arrow"
+    case arrow     = "arrow.up.right"
     case rectangle = "rectangle"
-    case circle = "circle"
+    case circle    = "circle"
     case highlight = "highlighter"
-    case text = "textformat"
-    case pen = "pencil"
-    case blur = "drop.halffull"
-    case number = "number.circle"
+    case text      = "textformat"
+    case pen       = "pencil"
 
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .select: return "Select"
-        case .arrow: return "Arrow"
+        case .select:    return "Select"
+        case .arrow:     return "Arrow"
         case .rectangle: return "Rectangle"
-        case .circle: return "Circle"
+        case .circle:    return "Circle"
         case .highlight: return "Highlight"
-        case .text: return "Text"
-        case .pen: return "Pen"
-        case .blur: return "Blur"
-        case .number: return "Number"
+        case .text:      return "Text"
+        case .pen:       return "Pen"
         }
     }
 }
@@ -60,11 +56,10 @@ enum AnnotationType {
 class CanvasState: ObservableObject {
     @Published var annotations: [Annotation] = []
     @Published var selectedAnnotationID: UUID?
-    @Published var activeColor: Color = .red
+    @Published var activeColor: Color = Color(hex: "#E5007D")
     @Published var strokeWidth: CGFloat = 3
     @Published var activeTool: AnnotationTool = .arrow
 
-    // Undo stack
     private var history: [[Annotation]] = []
     private var redoStack: [[Annotation]] = []
 

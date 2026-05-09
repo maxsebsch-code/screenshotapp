@@ -13,13 +13,22 @@ struct AnnotationCanvas: View {
     @State private var showingTextInput = false
     @State private var textInputPoint: CGPoint = .zero
     @State private var pendingText = ""
-    @State private var numberCounter = 1
+    @State private var editingAnnotationID: UUID? = nil
 
     var body: some View {
         ZStack {
             // Render existing annotations
             ForEach(state.annotations) { annotation in
                 AnnotationView(annotation: annotation, isSelected: state.selectedAnnotationID == annotation.id)
+                    .onTapGesture(count: 2) {
+                        if state.activeTool == .select {
+                            if case .text(let content, _) = annotation.type {
+                                editingAnnotationID = annotation.id
+                                pendingText = content
+                                showingTextInput = true
+                            }
+                        }
+                    }
                     .onTapGesture {
                         if state.activeTool == .select {
                             state.selectedAnnotationID = annotation.id
@@ -38,21 +47,32 @@ struct AnnotationCanvas: View {
                 .gesture(drawGesture)
         }
         .sheet(isPresented: $showingTextInput) {
-            TextInputSheet(text: $pendingText) { confirmed in
+            TextInputSheet(text: $pendingText, isEditing: editingAnnotationID != nil) { confirmed in
                 if confirmed && !pendingText.isEmpty {
-                    let annotation = Annotation(
-                        type: .text(content: pendingText, fontSize: 18),
-                        frame: CGRect(origin: textInputPoint, size: CGSize(width: 200, height: 40)),
-                        color: state.activeColor,
-                        strokeWidth: state.strokeWidth,
-                        text: pendingText,
-                        points: [],
-                        numberValue: 0,
-                        rotation: .zero
-                    )
-                    state.addAnnotation(annotation)
-                    pendingText = ""
+                    if let editID = editingAnnotationID {
+                        if let idx = state.annotations.firstIndex(where: { $0.id == editID }) {
+                            state.pushUndo()
+                            var ann = state.annotations[idx]
+                            ann.type = .text(content: pendingText, fontSize: 18)
+                            ann.text = pendingText
+                            state.annotations[idx] = ann
+                        }
+                    } else {
+                        let annotation = Annotation(
+                            type: .text(content: pendingText, fontSize: 18),
+                            frame: CGRect(origin: textInputPoint, size: CGSize(width: 200, height: 40)),
+                            color: state.activeColor,
+                            strokeWidth: state.strokeWidth,
+                            text: pendingText,
+                            points: [],
+                            numberValue: 0,
+                            rotation: .zero
+                        )
+                        state.addAnnotation(annotation)
+                    }
                 }
+                pendingText = ""
+                editingAnnotationID = nil
             }
         }
     }
@@ -100,24 +120,14 @@ struct AnnotationCanvas: View {
             }
             .stroke(state.activeColor, style: StrokeStyle(lineWidth: state.strokeWidth, lineCap: .round, lineJoin: .round))
 
-        case .blur:
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .frame(width: rect.width, height: rect.height)
-                .position(x: rect.midX, y: rect.midY)
-                .overlay(
-                    Rectangle()
-                        .stroke(state.activeColor.opacity(0.4), lineWidth: 1)
-                        .frame(width: rect.width, height: rect.height)
-                )
-
         default:
             EmptyView()
         }
     }
 
     private var drawGesture: some Gesture {
-        DragGesture(minimumDistance: 2)
+        // minimumDistance: 0 ensures taps also register (needed for text tool)
+        DragGesture(minimumDistance: 0)
             .onChanged { value in
                 if !isDrawing {
                     drawStart = value.startLocation
@@ -136,11 +146,6 @@ struct AnnotationCanvas: View {
                 commitAnnotation(from: drawStart, to: endPt)
                 penPoints = []
             }
-            .simultaneously(with: TapGesture().onEnded {
-                if state.activeTool == .text {
-                    // Text handled via drag end with zero movement
-                }
-            })
     }
 
     private func commitAnnotation(from start: CGPoint, to end: CGPoint) {
@@ -151,65 +156,47 @@ struct AnnotationCanvas: View {
             height: abs(end.y - start.y)
         )
 
-        guard rect.width > 4 || rect.height > 4 ||
-              state.activeTool == .text ||
-              state.activeTool == .number else { return }
+        guard rect.width > 4 || rect.height > 4 || state.activeTool == .text else { return }
 
         switch state.activeTool {
         case .select:
             break
 
         case .arrow:
-            let a = Annotation(
+            state.addAnnotation(Annotation(
                 type: .arrow(from: start, to: end),
                 frame: rect,
                 color: state.activeColor,
                 strokeWidth: state.strokeWidth,
-                text: "",
-                points: [start, end],
-                numberValue: 0,
-                rotation: .zero
-            )
-            state.addAnnotation(a)
+                text: "", points: [start, end], numberValue: 0, rotation: .zero
+            ))
 
         case .rectangle:
-            let a = Annotation(
+            state.addAnnotation(Annotation(
                 type: .rectangle(rect: rect, filled: false),
                 frame: rect,
                 color: state.activeColor,
                 strokeWidth: state.strokeWidth,
-                text: "",
-                points: [],
-                numberValue: 0,
-                rotation: .zero
-            )
-            state.addAnnotation(a)
+                text: "", points: [], numberValue: 0, rotation: .zero
+            ))
 
         case .circle:
-            let a = Annotation(
+            state.addAnnotation(Annotation(
                 type: .circle(rect: rect, filled: false),
                 frame: rect,
                 color: state.activeColor,
                 strokeWidth: state.strokeWidth,
-                text: "",
-                points: [],
-                numberValue: 0,
-                rotation: .zero
-            )
-            state.addAnnotation(a)
+                text: "", points: [], numberValue: 0, rotation: .zero
+            ))
 
         case .highlight:
-            let a = Annotation(
+            state.addAnnotation(Annotation(
                 type: .highlight(rect: rect),
                 frame: rect,
                 color: state.activeColor,
                 strokeWidth: state.strokeWidth,
-                text: "",
-                points: [],
-                numberValue: 0,
-                rotation: .zero
-            )
-            state.addAnnotation(a)
+                text: "", points: [], numberValue: 0, rotation: .zero
+            ))
 
         case .text:
             textInputPoint = start
@@ -217,44 +204,14 @@ struct AnnotationCanvas: View {
 
         case .pen:
             let captured = penPoints
-            let a = Annotation(
+            guard captured.count > 1 else { return }
+            state.addAnnotation(Annotation(
                 type: .pen(points: captured),
                 frame: rect,
                 color: state.activeColor,
                 strokeWidth: state.strokeWidth,
-                text: "",
-                points: captured,
-                numberValue: 0,
-                rotation: .zero
-            )
-            state.addAnnotation(a)
-
-        case .blur:
-            let a = Annotation(
-                type: .blur(rect: rect),
-                frame: rect,
-                color: state.activeColor,
-                strokeWidth: state.strokeWidth,
-                text: "",
-                points: [],
-                numberValue: 0,
-                rotation: .zero
-            )
-            state.addAnnotation(a)
-
-        case .number:
-            let a = Annotation(
-                type: .number(value: numberCounter),
-                frame: CGRect(origin: start, size: CGSize(width: 32, height: 32)),
-                color: state.activeColor,
-                strokeWidth: state.strokeWidth,
-                text: "\(numberCounter)",
-                points: [start],
-                numberValue: numberCounter,
-                rotation: .zero
-            )
-            state.addAnnotation(a)
-            numberCounter += 1
+                text: "", points: captured, numberValue: 0, rotation: .zero
+            ))
         }
     }
 }
@@ -296,9 +253,9 @@ struct AnnotationView: View {
 
             case .text(let content, let fontSize):
                 Text(content)
-                    .font(.system(size: fontSize, weight: .semibold))
+                    .font(.custom("Nunito Sans", size: fontSize).weight(.semibold))
                     .foregroundColor(annotation.color)
-                    .shadow(color: .black.opacity(0.5), radius: 2)
+                    .shadow(color: .black.opacity(0.4), radius: 2)
                     .position(x: annotation.frame.midX, y: annotation.frame.midY)
 
             case .pen(let points):
@@ -325,7 +282,7 @@ struct AnnotationView: View {
             // Selection ring
             if isSelected {
                 Rectangle()
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, dash: [5]))
+                    .stroke(Color(hex: "#E5007D"), style: StrokeStyle(lineWidth: 1.5, dash: [5]))
                     .frame(width: annotation.frame.width + 8, height: annotation.frame.height + 8)
                     .position(x: annotation.frame.midX, y: annotation.frame.midY)
             }
@@ -348,19 +305,16 @@ struct ArrowShape: Shape {
         let headLen: CGFloat = 16
         let headAngle: CGFloat = .pi / 6
 
-        let p1 = CGPoint(
+        path.move(to: to)
+        path.addLine(to: CGPoint(
             x: to.x - headLen * cos(angle - headAngle),
             y: to.y - headLen * sin(angle - headAngle)
-        )
-        let p2 = CGPoint(
+        ))
+        path.move(to: to)
+        path.addLine(to: CGPoint(
             x: to.x - headLen * cos(angle + headAngle),
             y: to.y - headLen * sin(angle + headAngle)
-        )
-        path.move(to: to)
-        path.addLine(to: p1)
-        path.move(to: to)
-        path.addLine(to: p2)
-
+        ))
         return path
     }
 }
@@ -388,35 +342,52 @@ struct NumberBadge: View {
 
 struct TextInputSheet: View {
     @Binding var text: String
+    let isEditing: Bool
     let onDismiss: (Bool) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 20) {
-            Text("Add Text Annotation")
-                .font(.headline)
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isEditing ? "Edit Text" : "Add Text")
+                        .font(.custom("Nunito Sans", size: 17).weight(.bold))
+                        .foregroundStyle(Color(hex: "#1A1A6C"))
+                    Text("Double-click any text annotation to edit it later")
+                        .font(.custom("Nunito Sans", size: 11))
+                        .foregroundStyle(Color(hex: "#888888"))
+                }
+                Spacer()
+            }
 
-            TextField("Enter text...", text: $text)
+            TextField("Enter text…", text: $text)
                 .textFieldStyle(.roundedBorder)
+                .font(.custom("Nunito Sans", size: 15))
                 .onSubmit {
                     onDismiss(true)
                     dismiss()
                 }
 
-            HStack {
+            HStack(spacing: 12) {
                 Button("Cancel") {
                     onDismiss(false)
                     dismiss()
                 }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color(hex: "#888888"))
+
                 Spacer()
-                Button("Add") {
+
+                Button(isEditing ? "Update" : "Add") {
                     onDismiss(true)
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(Color(hex: "#E5007D"))
             }
         }
         .padding(24)
-        .frame(width: 320)
+        .frame(width: 340)
+        .background(Color(hex: "#FFFFFF"))
     }
 }

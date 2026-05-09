@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Flink Color Presets — a curated palette for screenshot backgrounds and annotations
+// Flink Design System — Color Presets for screenshot backgrounds and annotations
 struct FlinkPreset: Identifiable, Equatable {
     let id = UUID()
     let name: String
@@ -44,117 +44,67 @@ extension FlinkBackground {
 
 struct FlinkPalette {
     static let presets: [FlinkPreset] = [
-        // Ocean Breeze
+        // ─── Flink Brand ──────────────────────────────────
         FlinkPreset(
-            name: "Ocean Breeze",
-            background: .gradient(
-                Color(hex: "#0F2027"),
-                Color(hex: "#203A43"),
-                angle: 135
-            ),
+            name: "Flink Pink",
+            background: .gradient(Color(hex: "#E5007D"), Color(hex: "#C0006A"), angle: 135),
+            accentColor: Color(hex: "#FFFFFF")
+        ),
+        FlinkPreset(
+            name: "Flink Navy",
+            background: .gradient(Color(hex: "#1A1A6C"), Color(hex: "#2D2D8F"), angle: 160),
+            accentColor: Color(hex: "#FFFFFF")
+        ),
+        FlinkPreset(
+            name: "Flink Brand",
+            background: .gradient(Color(hex: "#1A1A6C"), Color(hex: "#E5007D"), angle: 135),
+            accentColor: Color(hex: "#FFD000")
+        ),
+        FlinkPreset(
+            name: "Navy Gold",
+            background: .gradient(Color(hex: "#1A1A6C"), Color(hex: "#FFD000"), angle: 120),
+            accentColor: Color(hex: "#FFFFFF")
+        ),
+        FlinkPreset(
+            name: "Pink Light",
+            background: .gradient(Color(hex: "#FFE0F0"), Color(hex: "#FFF0F7"), angle: 160),
+            accentColor: Color(hex: "#C0006A")
+        ),
+        FlinkPreset(
+            name: "Flink Light",
+            background: .solidColor(Color(hex: "#F2F2F2")),
+            accentColor: Color(hex: "#1A1A6C")
+        ),
+        FlinkPreset(
+            name: "Flink Dark",
+            background: .solidColor(Color(hex: "#1A1A1A")),
+            accentColor: Color(hex: "#E5007D")
+        ),
+        // ─── Scenic ───────────────────────────────────────
+        FlinkPreset(
+            name: "Ocean",
+            background: .gradient(Color(hex: "#0F2027"), Color(hex: "#203A43"), angle: 135),
             accentColor: Color(hex: "#00D4FF")
         ),
-        // Rose Quartz
         FlinkPreset(
-            name: "Rose Quartz",
-            background: .gradient(
-                Color(hex: "#F093FB"),
-                Color(hex: "#F5576C"),
-                angle: 135
-            ),
+            name: "Aurora",
+            background: .mesh([Color(hex: "#4facfe"), Color(hex: "#00f2fe"), Color(hex: "#43e97b")]),
             accentColor: Color(hex: "#FFFFFF")
         ),
-        // Midnight Bloom
         FlinkPreset(
-            name: "Midnight Bloom",
-            background: .gradient(
-                Color(hex: "#1a1a2e"),
-                Color(hex: "#16213e"),
-                angle: 160
-            ),
-            accentColor: Color(hex: "#E94560")
-        ),
-        // Arctic Aurora
-        FlinkPreset(
-            name: "Arctic Aurora",
-            background: .mesh([
-                Color(hex: "#4facfe"),
-                Color(hex: "#00f2fe"),
-                Color(hex: "#43e97b")
-            ]),
-            accentColor: Color(hex: "#FFFFFF")
-        ),
-        // Golden Hour
-        FlinkPreset(
-            name: "Golden Hour",
-            background: .gradient(
-                Color(hex: "#f7971e"),
-                Color(hex: "#ffd200"),
-                angle: 120
-            ),
+            name: "Golden",
+            background: .gradient(Color(hex: "#f7971e"), Color(hex: "#ffd200"), angle: 120),
             accentColor: Color(hex: "#2D1B00")
         ),
-        // Cyber Grape
         FlinkPreset(
-            name: "Cyber Grape",
-            background: .gradient(
-                Color(hex: "#4776E6"),
-                Color(hex: "#8E54E9"),
-                angle: 135
-            ),
-            accentColor: Color(hex: "#FFFFFF")
+            name: "Midnight",
+            background: .gradient(Color(hex: "#1a1a2e"), Color(hex: "#16213e"), angle: 160),
+            accentColor: Color(hex: "#E5007D")
         ),
-        // Emerald Mist
         FlinkPreset(
-            name: "Emerald Mist",
-            background: .gradient(
-                Color(hex: "#134E5E"),
-                Color(hex: "#71B280"),
-                angle: 145
-            ),
-            accentColor: Color(hex: "#E0FFE8")
-        ),
-        // Lava Stone
-        FlinkPreset(
-            name: "Lava Stone",
-            background: .gradient(
-                Color(hex: "#200122"),
-                Color(hex: "#6f0000"),
-                angle: 135
-            ),
-            accentColor: Color(hex: "#FF6B6B")
-        ),
-        // Snow Cotton
-        FlinkPreset(
-            name: "Snow Cotton",
+            name: "Snow",
             background: .solidColor(Color(hex: "#F8F9FA")),
-            accentColor: Color(hex: "#212529")
-        ),
-        // Ink Wash
-        FlinkPreset(
-            name: "Ink Wash",
-            background: .solidColor(Color(hex: "#1C1C1E")),
-            accentColor: Color(hex: "#FFFFFF")
-        ),
-        // Candy Pop
-        FlinkPreset(
-            name: "Candy Pop",
-            background: .mesh([
-                Color(hex: "#FF9A9E"),
-                Color(hex: "#FAD0C4"),
-                Color(hex: "#FF9A9E")
-            ]),
-            accentColor: Color(hex: "#6B1D4E")
-        ),
-        // Deep Space
-        FlinkPreset(
-            name: "Deep Space",
-            background: .mesh([
-                Color(hex: "#0d0d0d"),
-                Color(hex: "#1a1a3e"),
-                Color(hex: "#0d0d0d")
-            ]),
-            accentColor: Color(hex: "#00FFFF")
+            accentColor: Color(hex: "#1A1A6C")
         ),
     ]
 }

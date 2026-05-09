@@ -8,10 +8,6 @@ struct PresetPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Background", systemImage: "photo.artframe")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(FlinkPalette.presets) { preset in
@@ -50,8 +46,8 @@ struct PresetPicker: View {
                 }
             }
         }
-        .padding(16)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
     }
 }
 

@@ -8,47 +8,25 @@ struct ContentView: View {
     @State private var loadedImage: NSImage?
     @State private var exportSettings = ExportSettings()
     @State private var selectedPreset = FlinkPalette.presets[0]
-    @State private var showingExporter = false
-    @State private var showingSidePanel = true
     @State private var isHoveringDropZone = false
-    @State private var showingCaptureMenu = false
 
     var body: some View {
-        HSplitView {
-            // Left Panel — presets and settings
-            if showingSidePanel {
-                sidePanel
-                    .frame(minWidth: 260, maxWidth: 320)
-            }
-
-            // Main canvas area
+        HStack(spacing: 0) {
+            // ── Main canvas area ──────────────────────────
             VStack(spacing: 0) {
-                // Toolbar
-                AnnotationToolbar(state: canvasState)
-                    .padding(.top, 8)
-
-                Divider()
-
-                // Canvas / drop zone
                 canvasArea
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-
                 Divider()
-
-                // Bottom bar
                 bottomBar
             }
+
+            Divider()
+
+            // ── Right panel — tools + presets ─────────────
+            rightPanel
+                .frame(width: 260)
         }
         .toolbar {
-            ToolbarItem(placement: .navigation) {
-                Button {
-                    withAnimation { showingSidePanel.toggle() }
-                } label: {
-                    Image(systemName: showingSidePanel ? "sidebar.left" : "sidebar.left")
-                }
-                .help(showingSidePanel ? "Hide Panel" : "Show Panel")
-            }
-
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     captureScreen()
@@ -78,40 +56,68 @@ struct ContentView: View {
                 }
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .captureScreenshot)) { _ in
+            captureScreen()
+        }
     }
 
-    // MARK: - Side Panel
+    // MARK: - Right Panel
 
-    private var sidePanel: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                // App header
-                HStack {
+    private var rightPanel: some View {
+        VStack(spacing: 0) {
+            // App header
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color(hex: "#FFE0F0"))
+                        .frame(width: 32, height: 32)
                     Image(systemName: "camera.aperture")
-                        .font(.title2)
-                        .foregroundStyle(Color.accentColor)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Screenshot")
-                            .font(.headline)
-                        Text("Flink Annotator")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(hex: "#E5007D"))
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 16)
-
-                Divider()
-                    .padding(.horizontal, 8)
-
-                PresetPicker(selectedPreset: $selectedPreset, exportSettings: $exportSettings)
-                    .padding(.horizontal, 8)
-
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Screenshot")
+                        .font(.custom("Nunito Sans", size: 13).weight(.extrabold))
+                        .foregroundStyle(Color(hex: "#1A1A6C"))
+                    Text("Flink Annotator")
+                        .font(.custom("Nunito Sans", size: 10))
+                        .foregroundStyle(Color(hex: "#888888"))
+                }
                 Spacer()
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Color(hex: "#FFFFFF"))
+
+            Divider()
+
+            // Scrollable tool + preset content
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 0) {
+                    AnnotationToolbar(state: canvasState)
+
+                    Divider()
+                        .padding(.horizontal, 12)
+
+                    // Background Presets
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("BACKGROUND")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Color(hex: "#1A1A6C"))
+                            .tracking(0.8)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 12)
+                            .padding(.bottom, 10)
+
+                        PresetPicker(selectedPreset: $selectedPreset, exportSettings: $exportSettings)
+                            .padding(.horizontal, 8)
+                            .padding(.bottom, 16)
+                    }
+                }
+            }
+            .background(Color(hex: "#F2F2F2"))
         }
-        .background(.windowBackground)
+        .background(Color(hex: "#F2F2F2"))
     }
 
     // MARK: - Canvas Area
@@ -120,7 +126,6 @@ struct ContentView: View {
         Group {
             if let image = loadedImage {
                 ZStack {
-                    // Checkerboard background outside the preset area
                     CheckerboardPattern()
                         .opacity(0.15)
 
@@ -152,14 +157,14 @@ struct ContentView: View {
         HStack {
             if let image = loadedImage {
                 Text("\(Int(image.size.width)) × \(Int(image.size.height))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundStyle(Color(hex: "#888888"))
 
                 Spacer()
 
                 Text("\(canvasState.annotations.count) annotation\(canvasState.annotations.count == 1 ? "" : "s")")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color(hex: "#888888"))
 
                 Spacer()
 
@@ -167,36 +172,38 @@ struct ContentView: View {
                     canvasState.pushUndo()
                     canvasState.annotations = []
                 }
-                .font(.caption)
+                .font(.system(size: 11))
                 .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(hex: "#888888"))
 
                 Button("Change Image") {
                     openImagePicker()
                 }
-                .font(.caption)
+                .font(.system(size: 11))
                 .buttonStyle(.plain)
+                .foregroundStyle(Color(hex: "#E5007D"))
             } else {
                 Spacer()
-                Text("Drop an image or use ⌘O to open")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                Text("Drop an image, use ⌘O to open, or ⌘⇧3 to capture")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color(hex: "#BBBBBB"))
                 Spacer()
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
+        .background(Color(hex: "#FFFFFF"))
     }
 
     // MARK: - Actions
 
     private func captureScreen() {
-        // Minimize window, capture, then restore
         NSApp.mainWindow?.miniaturize(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             let task = Process()
             task.launchPath = "/usr/sbin/screencapture"
-            let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent("flink_capture_\(Date().timeIntervalSince1970).png")
+            let tempURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("flink_capture_\(Date().timeIntervalSince1970).png")
             task.arguments = ["-i", tempURL.path]
             task.terminationHandler = { _ in
                 DispatchQueue.main.async {
@@ -252,7 +259,6 @@ struct ContentView: View {
 
         let ctx = NSGraphicsContext.current!.cgContext
 
-        // Background
         if exportSettings.useBackground {
             let hostingView = NSHostingView(rootView:
                 exportSettings.preset.background.view()
@@ -262,40 +268,26 @@ struct ContentView: View {
             hostingView.layer?.render(in: ctx)
         }
 
-        // Screenshot with shadow
-        let imgRect = CGRect(
-            x: padding,
-            y: padding,
-            width: scaledW,
-            height: scaledH
-        )
+        let imgRect = CGRect(x: padding, y: padding, width: scaledW, height: scaledH)
 
         ctx.saveGState()
-        // Shadow
         let shadowColor = CGColor(red: 0, green: 0, blue: 0, alpha: CGFloat(exportSettings.shadowOpacity))
         ctx.setShadow(offset: CGSize(width: 0, height: -exportSettings.shadowRadius * 0.3),
-                      blur: exportSettings.shadowRadius,
-                      color: shadowColor)
+                      blur: exportSettings.shadowRadius, color: shadowColor)
 
-        // Clip to rounded rect
         let path = CGPath(roundedRect: imgRect,
                           cornerWidth: exportSettings.cornerRadius,
-                          cornerHeight: exportSettings.cornerRadius,
-                          transform: nil)
+                          cornerHeight: exportSettings.cornerRadius, transform: nil)
         ctx.addPath(path)
         ctx.clip()
         ctx.setShadow(offset: .zero, blur: 0, color: nil)
-
-        // Draw image
         image.draw(in: imgRect)
         ctx.restoreGState()
 
-        // Save as PNG
         if let tiffData = offscreen.tiffRepresentation,
            let bitmap = NSBitmapImageRep(data: tiffData),
            let pngData = bitmap.representation(using: .png, properties: [:]) {
             try? pngData.write(to: url)
-
             NSWorkspace.shared.activateFileViewerSelecting([url])
         }
     }
@@ -343,36 +335,37 @@ struct DropZone: View {
                 .strokeBorder(
                     style: StrokeStyle(lineWidth: 2, dash: [8, 5])
                 )
-                .foregroundStyle(isHovering ? Color.accentColor : Color.secondary.opacity(0.4))
+                .foregroundStyle(isHovering ? Color(hex: "#E5007D") : Color(hex: "#BBBBBB"))
                 .frame(width: 440, height: 280)
                 .animation(.easeInOut(duration: 0.2), value: isHovering)
 
             VStack(spacing: 16) {
                 ZStack {
                     Circle()
-                        .fill(isHovering ? Color.accentColor.opacity(0.1) : Color.secondary.opacity(0.06))
+                        .fill(isHovering ? Color(hex: "#E5007D").opacity(0.1) : Color(hex: "#F2F2F2"))
                         .frame(width: 80, height: 80)
                         .animation(.easeInOut(duration: 0.2), value: isHovering)
 
                     Image(systemName: isHovering ? "photo.badge.checkmark" : "photo.badge.plus")
                         .font(.system(size: 32))
-                        .foregroundStyle(isHovering ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(isHovering ? Color(hex: "#E5007D") : Color(hex: "#BBBBBB"))
                         .animation(.spring(response: 0.3), value: isHovering)
                 }
 
                 VStack(spacing: 6) {
                     Text("Drop a screenshot here")
-                        .font(.title3.weight(.medium))
-                        .foregroundStyle(isHovering ? .primary : .secondary)
+                        .font(.custom("Nunito Sans", size: 17).weight(.bold))
+                        .foregroundStyle(isHovering ? Color(hex: "#1A1A1A") : Color(hex: "#888888"))
 
                     Text("or click to open from file")
-                        .font(.subheadline)
-                        .foregroundStyle(.tertiary)
+                        .font(.custom("Nunito Sans", size: 13))
+                        .foregroundStyle(Color(hex: "#BBBBBB"))
                 }
 
                 HStack(spacing: 20) {
                     ShortcutBadge(key: "⌘O", label: "Open")
                     ShortcutBadge(key: "⌘⇧3", label: "Capture")
+                    ShortcutBadge(key: "⌘Z", label: "Quick Capture")
                 }
             }
         }
@@ -388,13 +381,14 @@ struct ShortcutBadge: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(key)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
+                .background(Color(hex: "#E8E8E8"), in: RoundedRectangle(cornerRadius: 5))
+                .foregroundStyle(Color(hex: "#1A1A6C"))
             Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 11))
+                .foregroundStyle(Color(hex: "#888888"))
         }
     }
 }
