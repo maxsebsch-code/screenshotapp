@@ -77,7 +77,7 @@ struct ContentView: View {
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Screenshot")
-                        .font(.custom("Nunito Sans", size: 13).weight(.extrabold))
+                        .font(.custom("Nunito Sans", size: 13).weight(.heavy))
                         .foregroundStyle(Color(hex: "#1A1A6C"))
                     Text("Flink Annotator")
                         .font(.custom("Nunito Sans", size: 10))
